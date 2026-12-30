@@ -64,6 +64,16 @@ Three parts of the current agent-native platform narrative deserve skepticism:
 2. **Naive unit-cost metrics like "cost per merged PR" are easy to game.** A merged pull request is not delivered value. Optimizing for cost per merged PR rewards splitting trivial edits into tiny PRs while hiding rework, review fatigue, and production incidents.
 3. **Most teams are not Shopify or Spotify.** Both companies built their agent workflows on years of prior investment in build speed, test health, and catalog ownership. Dropping background agents onto slow, flaky CI mostly amplifies existing pain.
 
+## A minimal starting path
+
+Without a dedicated platform team, sequencing matters more than tooling. Before enabling background agents, I would put three basics in place, cheapest first:
+
+1. **Replace standing credentials.** Run agents with short-lived, repository-scoped GitHub App installation tokens instead of personal access tokens or shared CI secrets. It is the cheapest change on this list, and a leaked token expires within an hour (or sooner if revoked when the task exits) instead of staying valid until someone rotates it.
+2. **Put hard ceilings on every agent run.** Cap turns, retries, and token spend per task, and set a daily budget. Limit how many agent PRs can be open at once so a single migration or retry storm cannot saturate a shared CI pool.
+3. **Make the verification signal trustworthy.** Quarantine flaky tests and protect the gates themselves. Changes to CI configuration, linter rules, security policies, and `CODEOWNERS` should require code-owner review. Tests usually live next to the code they cover, so instead of locking test files, flag agent PRs that delete, skip, or loosen existing tests for human review.
+
+Catalog modeling, MCP gateways, SPIFFE-based identity, and unit-cost dashboards can wait until agent volume strains these basics.
+
 ---
 
 I rebuilt `shengyuliu.com` to document the engineering work behind agent-native platform engineering, building platforms where human engineers and AI agents ship software together. Upcoming posts will test these ideas with measurements across isolated sandboxes, deterministic verification pipelines, typed Go tool layers, and FinOps guardrails for Kubernetes and AI workloads.
