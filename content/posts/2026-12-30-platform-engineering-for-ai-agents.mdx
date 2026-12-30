@@ -1,0 +1,69 @@
+---
+title: "Platform Engineering for AI Agents"
+date: "2026-12-30"
+summary: "AI coding agents push CI capacity, agent-readable catalogs, agent identity, and AI FinOps to the center of modern internal developer platforms."
+category: "Platform Engineering"
+tags: ["Platform Engineering", "AI Agents", "FinOps"]
+lang: "en"
+featured: true
+---
+
+Picture a background coding agent opening 40 migration pull requests across your repositories overnight. Conventional internal developer platforms were not sized for that burst. CI queues back up, flaky tests trigger cascading retry loops, and standing runner credentials sit inside the blast radius of untrusted changes.
+
+For years, platform engineering focused on reducing cognitive load for human engineers through golden paths, self-service templates, and cloud abstractions, as framed in the [CNCF Platforms White Paper](https://tag-app-delivery.cncf.io/whitepapers/platforms/). In DORA's [2025 State of AI-Assisted Software Development](https://dora.dev/research/2025/dora-report/), the AI Capabilities Model lists a quality internal platform as one of seven capabilities that amplify AI's impact, alongside AI-accessible internal data and working in small batches.
+
+In 2025–2026, that work defines agent-native platform engineering. Unlike AI infrastructure built to train or host models, an agent-native platform treats AI coding and operations agents as first-class users alongside human engineers. It must absorb concurrent agent volume without losing isolation, auditability, or cost control. Most public case studies still come from a small sample of large companies, notably Shopify and Spotify, so the practical work is separating transferable engineering patterns from hype.
+
+## CI/CD under concurrent AI agents
+
+Human coding cadence used to throttle pull request arrival rates. Concurrent AI coding agents break that queueing and capacity model. As automated PRs multiply, merge queues back up, runner spend rises, and flaky tests trigger retry loops where an agent edits working code to chase intermittent noise. At that rate, verification speed and diagnostic signal become the main constraint.
+
+Three adjustments show up across recent engineering writeups:
+
+- **Faster inner loops inside sandboxes.** Running incremental builds, linters, and affected tests inside ephemeral sandboxes (a pattern both Shopify and Spotify use) absorbs routine errors in seconds before a PR hits central CI.
+- **High-signal diagnostics.** Raw build traces burn tokens and bury root causes. In [Background Coding Agents Part 3](https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3), Spotify wraps repo-specific build tools behind local verifiers that filter noisy output before returning errors to the agent.
+- **Independent verification.** Agents optimize for turning checks green. Final verification (contract tests on protected paths, external oracles, or an independent reviewer or LLM judge) is moving outside the files a coding agent can edit.
+
+Verification also governs merge autonomy, and patterns built for deterministic refactors carry over to agent pull requests with one caveat. In [Fleet Management at Spotify (Part 3)](https://engineering.atspotify.com/2023/05/fleet-management-at-spotify-part-3-fleet-wide-refactoring/), Spotify pairs automated fleet refactors with an automerger that runs only when existing repository tests pass and only during the owning team's local working hours, never on weekends or holidays. Deterministic codemods produce predictable diffs where existing tests are usually enough. For agent PRs, unlocking working-hours automerge requires layering independent verification on top so passing CI mechanically does not ship a silent logic error. Applied to those 40 overnight agent PRs, every change waits until the owning team is on duty. Merge autonomy stays tied to verification maturity, and off-hours blast radius stays capped.
+
+## Agent-readable catalogs and tool boundaries
+
+Developer portals and wikis were built for humans browsing in a web browser. AI agents need structured metadata, explicit ownership, and predictable tool interfaces.
+
+Open-source Backstage reflects this shift through [`@backstage/plugin-catalog-backend-module-ai-model`](https://github.com/backstage/backstage/tree/master/plugins/catalog-backend-module-ai-model). It adds an `AiResource` entity kind for versioned skills and governance rules, alongside an `mcp-server` type for `API` entities. Modeling agent rules and internal MCP servers as owned catalog assets reduces shadow tooling and copy-paste drift across repositories, whether rules are injected into background agents or synced to local IDE tools.
+
+Tool interfaces for agents depend on two separate dimensions: context cost and trust boundary.
+
+Loading large sets of upfront MCP tool schemas and routing raw intermediate payloads through the model inflates token usage and latency. In an illustrative example in [Code execution with MCP](https://www.anthropic.com/engineering/code-execution-with-mcp), Anthropic estimates cutting a multi-tool workflow from roughly 150,000 tokens to 2,000 when the agent discovers tools and filters intermediate data inside a code execution environment. Spotify's local filtered verifier and thin CLIs follow the same rule. Both hide repo-specific plumbing and trim noisy output before it reaches the model.
+
+Trust boundary decides the transport and auth layer. Thin CLIs fit inside a shell-equipped sandbox whose egress is proxied (covered below). Typed MCP servers with OAuth and policy gateways fit cross-service boundaries and non-shell clients.
+
+## Runtime isolation, policy proxies, and agent identity
+
+Standing CI credentials and manual review boards do not scale when AI agents open pull requests and query internal APIs. Security has to move into runtime boundaries, proxy policy, and explicit identity.
+
+In [Under the River](https://shopify.engineering/under-the-river), Shopify separates the agent controller and durable session state from disposable execution containers. The sandbox holds only scoped session credentials, while an outbound proxy injects real API credentials at the network boundary. Three separate defenses are at work:
+
+- **Disposable containers** contain destructive shell commands.
+- **Zero-secret sandboxes** stop an agent from reading and exfiltrating standing tokens.
+- **Proxy policy** (allowlists, method and path restrictions, and audit logs) limits confused-deputy attacks. Without policy enforcement, a proxy still authenticates a valid outbound request triggered by a prompt injection.
+
+Agent identity is, I think, one of the hardest platform gaps in 2026. Once agents act across repositories and environments, platforms need verifiable non-human workload identities (such as SPIFFE/SPIRE or OIDC workload identity federation) and short-lived scoped credentials (like per-task GitHub App installation tokens). They also need on-behalf-of delegation chains (as standardized in [RFC 8693](https://datatracker.ietf.org/doc/html/rfc8693)) so audit trails record both the agent and the human or workflow that initiated the change.
+
+## FinOps expands into the engineering loop
+
+Traditional cloud FinOps focused on production compute, storage, and idle environments. The [FinOps Foundation's FinOps for AI](https://www.finops.org/wg/finops-for-ai/) guidance points out that AI workloads add dynamic token and accelerator spend on top of standard cloud bills, requiring cost attribution and unit-economics tracking.
+
+For platform teams supporting coding agents, that spend moves into the CI/CD loop. Model tokens, sandbox compute, ephemeral preview environments, and CI retries driven by flaky tests or runaway loops all scale together when PR concurrency rises. Rather than chasing raw pull-request volume, track cost per successful outcome (for example, a merged change that ships without a revert or unplanned follow-up fix over a defined window) alongside DORA's change fail rate and [deployment rework rate](https://dora.dev/guides/dora-metrics/). Back that visibility with per-team attribution, hard turn and retry caps, and model tiering that routes heavy repo reading to cheaper worker models while reserving frontier models for harder reasoning.
+
+## Where I'm skeptical
+
+Three parts of the current agent-native platform narrative deserve skepticism:
+
+1. **LLM judges are filters, not gates.** Spotify uses an LLM judge as a pre-review filter to catch scope creep before human reviewers spend time, not as a hard compliance gate. Treating a non-deterministic judge as a substitute for deterministic tests, type checks, or contract oracles adds latency and false confidence.
+2. **Naive unit-cost metrics like "cost per merged PR" are easy to game.** A merged pull request is not delivered value. Optimizing for cost per merged PR rewards splitting trivial edits into tiny PRs while hiding rework, review fatigue, and production incidents.
+3. **Most teams are not Shopify or Spotify.** Both companies built their agent workflows on years of prior investment in build speed, test health, and catalog ownership. Dropping background agents onto slow, flaky CI mostly amplifies existing pain.
+
+---
+
+I rebuilt `shengyuliu.com` to document the engineering work behind agent-native platform engineering, building platforms where human engineers and AI agents ship software together. Upcoming posts will test these ideas with measurements across isolated sandboxes, deterministic verification pipelines, typed Go tool layers, and FinOps guardrails for Kubernetes and AI workloads.

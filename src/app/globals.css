@@ -1,0 +1,296 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #faf7f2;
+  --surface: #f2ece1;
+  --surface-elevated: #fffdf9;
+  --ink: #1f1b18;
+  --muted: #635b53;
+  --accent: #9a4a2e;
+  --accent-hover: #7d3820;
+  --border: #e5ddd0;
+  --code-bg: #f4efe6;
+  --selection-bg: #ead9c7;
+
+  accent-color: var(--accent);
+}
+
+html.light {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --bg: #161412;
+  --surface: #201d1a;
+  --surface-elevated: #26221e;
+  --ink: #efeae2;
+  --muted: #a49b90;
+  --accent: #d88a6c;
+  --accent-hover: #e5a186;
+  --border: #2e2925;
+  --code-bg: #1c1916;
+  --selection-bg: #3f2b22;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-border: var(--border);
+  --color-code-bg: var(--code-bg);
+
+  --font-serif: var(--font-newsreader), "Noto Serif SC", "Songti SC", "STSong",
+    Georgia, serif;
+  --font-sans: var(--font-inter), "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo,
+    monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    min-height: 100dvh;
+    line-height: 1.75;
+  }
+
+  ::selection {
+    background-color: var(--selection-bg);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Native modal dialog scroll containment & backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgb(22 20 18 / 0.56);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Editorial article prose styling */
+.prose-editorial {
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.85;
+  max-width: 65ch;
+}
+
+.prose-editorial > * + * {
+  margin-top: 1.35rem;
+}
+
+.prose-editorial h2 {
+  font-family: var(--font-serif);
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-top: 2.75rem;
+  margin-bottom: 0.75rem;
+  scroll-margin-top: 5.5rem;
+}
+
+.prose-editorial h3 {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  margin-top: 2rem;
+  margin-bottom: 0.5rem;
+  scroll-margin-top: 5.5rem;
+}
+
+.prose-editorial h4 {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+  scroll-margin-top: 5.5rem;
+}
+
+.prose-editorial p,
+.prose-editorial li {
+  font-size: 1.0625rem;
+  line-height: 1.85;
+}
+
+.prose-editorial ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+}
+
+.prose-editorial ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+}
+
+.prose-editorial li + li {
+  margin-top: 0.4rem;
+}
+
+.prose-editorial a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+  transition: color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.prose-editorial a:hover {
+  color: var(--accent-hover);
+}
+
+.prose-editorial strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.prose-editorial blockquote {
+  border-left: 2px solid var(--accent);
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.prose-editorial hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 2.5rem 0;
+}
+
+.prose-editorial :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  padding: 0.12rem 0.38rem;
+  color: var(--ink);
+}
+
+.prose-editorial table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  margin: 1.75rem 0;
+}
+
+.prose-editorial th,
+.prose-editorial td {
+  border-bottom: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose-editorial th {
+  font-weight: 600;
+  color: var(--ink);
+  border-bottom-width: 2px;
+}
+
+/* Shiki / rehype-pretty-code styling (strictly scoped to fenced code blocks) */
+figure[data-rehype-pretty-code-figure] {
+  margin: 1.75rem 0;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background-color: var(--code-bg);
+  overflow: hidden;
+}
+
+[data-rehype-pretty-code-title] {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background-color: var(--surface);
+}
+
+figure[data-rehype-pretty-code-figure] pre {
+  margin: 0;
+  padding: 1rem 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.7;
+  background-color: transparent !important;
+}
+
+figure[data-rehype-pretty-code-figure] pre > code {
+  display: grid;
+  min-width: 100%;
+  font-family: var(--font-mono);
+}
+
+figure[data-rehype-pretty-code-figure] pre > code [data-line] {
+  padding: 0 1.125rem;
+  border-left: 2px solid transparent;
+}
+
+figure[data-rehype-pretty-code-figure] pre > code [data-highlighted-line] {
+  background-color: rgb(154 74 46 / 0.1);
+  border-left-color: var(--accent);
+}
+
+html.dark figure[data-rehype-pretty-code-figure] pre > code [data-highlighted-line] {
+  background-color: rgb(216 138 108 / 0.14);
+}
+
+figure[data-rehype-pretty-code-figure] pre > code span {
+  color: var(--shiki-light);
+}
+
+html.dark figure[data-rehype-pretty-code-figure] pre > code span {
+  color: var(--shiki-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
