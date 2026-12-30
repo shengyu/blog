@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Newsreader } from "next/font/google";
 import type { ReactNode } from "react";
@@ -92,6 +93,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <SiteFooter />
           <SearchDialog />
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );
